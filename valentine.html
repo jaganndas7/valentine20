@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine</title>
+<style>
+body{
+  margin:0;
+  height:100vh;
+  background:pink;
+  font-family:Arial,sans-serif;
+  overflow:hidden;
+}
+.screen{
+  position:fixed;
+  inset:0;
+  display:none;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  text-align:center;
+}
+#main{display:flex;}
+h1{color:#b30059;font-size:36px;}
+button{
+  font-size:22px;
+  padding:12px 30px;
+  margin:20px;
+  border:none;
+  border-radius:30px;
+  cursor:pointer;
+}
+#yes{background:#ff3366;color:white;}
+#no{
+  background:white;
+  color:#ff3366;
+  position:absolute;
+}
+canvas{
+  position:fixed;
+  inset:0;
+  display:block;
+  pointer-events:none;
+}
+/* THANK YOU SCREEN */
+#thanks{
+  background:rgba(255,105,180,0.9);
+  color:white;
+  font-size:42px;
+}
+/* PHOTOS */
+#photos{
+  background:transparent;
+  flex-wrap:wrap;
+  padding:20px;
+}
+#photos img{
+  width:120px;
+  height:160px;
+  margin:10px;
+  border-radius:12px;
+  opacity:0;
+  transform:scale(0.8);
+  transition:0.8s;
+}
+/* FINAL MESSAGE */
+#final{
+  background:rgba(0,0,0,0.65);
+  color:white;
+}
+#finalText{
+  font-size:28px;
+  line-height:1.6;
+  text-shadow:0 0 10px hotpink;
+  white-space:pre-wrap;
+}
+</style>
+</head>
+<body>
+
+<audio id="bgMusic" loop>
+  <source src="music.mp3" type="audio/mpeg">
+
+</audio>
+
+<div class="screen" id="main">
+  <h1>Subhashree, will you be my Valentine 💖</h1>
+  <button id="yes">Yes</button>
+  <button id="no">No</button>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div class="screen" id="thanks">
+  💖 Thank you my love for choosing me 💖
+</div>
+
+<div class="screen" id="photos">
+  <img src="img1.jpg">
+  <img src="img2.jpg">
+  <img src="img3.jpg">
+  <img src="img4.jpg">
+  
+  
+  
+  
+</div>
+
+<div class="screen" id="final">
+  <div id="finalText"></div>
+</div>
+
+<script>
+const main=document.getElementById("main");
+const yes=document.getElementById("yes");
+const no=document.getElementById("no");
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const thanks=document.getElementById("thanks");
+const photos=document.getElementById("photos");
+const final=document.getElementById("final");
+const finalText=document.getElementById("finalText");
+const music=document.getElementById("bgMusic");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+/* NO BUTTON */
+const noTexts=["Are you sure?","Try again 😏","No escape 💖"];
+let n=0;
+no.onclick=()=>{
+  no.innerText=noTexts[n++%noTexts.length];
+  no.style.left=Math.random()*(innerWidth-150)+"px";
+  no.style.top=Math.random()*(innerHeight-100)+"px";
+};
+
+/* YES FLOW */
+yes.onclick=()=>{
+  main.style.display="none";
+  music.volume=0.7;
+  music.play();
+  startPetals(); // continuous petals
+  setTimeout(showThanks, 2000);
+};
+
+/* ---------------- CONTINUOUS FALLING PETALS ---------------- */
+let petals=[];
+function startPetals(){
+  for(let i=0;i<100;i++){
+    petals.push({
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height,
+      dy:Math.random()*1+0.5,
+      dx:(Math.random()-0.5)*0.5,
+      size:Math.random()*6+4,
+      color:`hsl(${Math.random()*360},80%,70%)`
+    });
+  }
+  requestAnimationFrame(drawScene);
+}
+
+/* ---------------- SCENE DRAW LOOP ---------------- */
+let fireworksList=[]; // list of active fireworks
+function drawScene(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  
+  // Draw continuous petals
+  petals.forEach(p=>{
+    ctx.fillStyle=p.color;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fill();
+    p.y+=p.dy;
+    p.x+=p.dx;
+    if(p.y>canvas.height) p.y=0;
+    if(p.x>canvas.width) p.x=0;
+    if(p.x<0) p.x=canvas.width;
+  });
+  
+  // Draw all active fireworks
+  fireworksList.forEach(f=>{
+    f.particles.forEach(p=>{
+      ctx.fillStyle=p.color;
+      ctx.fillRect(p.x,p.y,3,3);
+      p.x+=p.dx;
+      p.y+=p.dy;
+      p.life--;
+    });
+    f.particles = f.particles.filter(p=>p.life>0);
+  });
+  fireworksList = fireworksList.filter(f=>f.particles.length>0);
+  
+  requestAnimationFrame(drawScene);
+}
+
+/* ---------------- FIREWORKS HELPER ---------------- */
+function createFireworks(x=canvas.width/2, y=canvas.height/2, count=50, duration=500){
+  let particles=[];
+  for(let i=0;i<count;i++){
+    particles.push({
+      x:x,
+      y:y,
+      dx:(Math.random()-0.5)*5,
+      dy:(Math.random()-0.5)*5,
+      life:duration/10,
+      color:`hsl(${Math.random()*360},80%,70%)`
+    });
+  }
+  fireworksList.push({particles});
+}
+
+/* ---------------- THANK YOU ---------------- */
+function showThanks(){
+  thanks.style.display="flex";
+  setTimeout(showPhotos,5000);
+}
+
+/* ---------------- PHOTOS ---------------- */
+function showPhotos(){
+  thanks.style.display="none";
+  photos.style.display="flex";
+  const imgs=photos.querySelectorAll("img");
+  let delay=0;
+  
+  imgs.forEach((img,i)=>{
+    setTimeout(()=>{
+      img.style.opacity=1;
+      img.style.transform="scale(1)";
+      createFireworks(canvas.width/2, canvas.height/2, 50, 500); // 0.5s firework
+    }, delay);
+    delay += 3000; // 3s per photo
+  });
+  
+  // Grand fireworks after last photo
+  setTimeout(()=>{
+    createFireworks(canvas.width/2, canvas.height/2, 150, 2000);
+  }, imgs.length*3000 + 500);
+  
+  setTimeout(showFinal, imgs.length*3000 + 500 + 2000);
+}
+
+/* ---------------- FINAL TYPEWRITER ---------------- */
+const message=`I'm just an ordinary boy you choose that boy I'm grateful to have you...
+Grateful ✨ to have memories 💌 with you ...
+The love 💟,care 🤗, respect I got from you...
+I owe you till my last breath Subha
+
+No matter what it costs I will always there for you
+
+I miss you subha too much...
+
+I love you 💝 Forever ♾️`;
+let i=0;
+
+function showFinal(){
+  photos.style.display="none";
+  final.style.display="flex";
+  finalText.innerHTML="";
+  i=0;
+  type();
+}
+
+function type(){
+  if(i<message.length){
+    finalText.innerHTML+=message[i]==="\n"?"<br>":message[i];
+    i++;
+    setTimeout(type,300);
+  }
+}
+</script>
+</body>
+</html>
